@@ -1,0 +1,35 @@
+/* Colours: change a value here and it changes everywhere it is used. */
+:root {
+  --bg: #020804;        /* page behind the rain */
+  --panel: #04110a;     /* windows and taskbar */
+  --bar: #0b2a18;       /* title bar of a window that isn't in front */
+  --line: #1c5a36;      /* borders */
+  --selected: #0f3a22;  /* hover and selected items */
+  --text: #9dffbe;      /* normal text */
+  --bright: #e6fff0;    /* headings, typed text, front of each rain column */
+  --accent: #3dff88;    /* active title bar, icons, prompt */
+  --on-accent: #02150a; /* text on the active title bar */
+  --error: #ff7a86;     /* terminal errors and the Exit button */
+  color-scheme: dark;   /* stops the browser drawing white scrollbars */
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 500 15px/1.5 'M PLUS 1 Code', ui-monospace, monospace;
+}
+
+h1 {
+  margin: 0;
+  color: var(--bright);
+}
+
+/* Temporary: removed when the start screen arrives in step 4. */
+.placeholder {
+  min-height: 100vh;
+  display: grid;
+  place-content: center;
+  padding: 24px;
+  text-align: center;
+}

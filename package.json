@@ -1,0 +1,11 @@
+{
+  "name": "matrix-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Interactive Matrix-style desktop in the browser",
+  "type": "module",
+  "scripts": {
+    "start": "npx serve .",
+    "test": "node --test"
+  }
+}
