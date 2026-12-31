@@ -16,12 +16,12 @@ const glyph = () => String.fromCharCode(0x30a2 + Math.floor(Math.random() * 80))
 export function createRain(canvas) {
   const pen = canvas.getContext('2d');
   const background = getComputedStyle(canvas).getPropertyValue('--bg').trim();
-  const lessMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const settings = { speed: 5, density: 7, colour: 'green' };
   let columns = [];
   let running = false;
   let frame = 0; // id of the next animation frame
   let lastStep = 0;
+  let wind = 0; // -1 (pointer at the left edge) to 1 (right edge); 0 is straight down
 
   // Move every column down one row.
   function step() {
@@ -35,10 +35,13 @@ export function createRain(canvas) {
     columns.forEach((column, i) => {
       if (column.turn >= settings.density / 10) return; // this column is resting
       // Repaint the previous front letter in the trail colour.
-      if (column.letter) draw(column.letter, i, column.row, trail);
+      if (column.letter) draw(column.letter, column.x, column.row, trail);
       column.row += 1;
+      // Drift sideways with the pointer, coming back in on the other side.
+      const span = columns.length * SIZE;
+      column.x = (column.x + wind * SIZE * 0.6 + span) % span;
       column.letter = glyph();
-      draw(column.letter, i, column.row, front);
+      draw(column.letter, column.x, column.row, front);
       // Past the bottom: sooner or later, start again from the top.
       if (column.row * SIZE > canvas.clientHeight && Math.random() > 0.92) {
         column.row = 0;
@@ -48,9 +51,9 @@ export function createRain(canvas) {
   }
 
   // One letter, mirrored left to right as in the film.
-  function draw(letter, i, row, colour) {
+  function draw(letter, x, row, colour) {
     pen.save();
-    pen.translate(i * SIZE + SIZE / 2, row * SIZE);
+    pen.translate(x, row * SIZE);
     pen.scale(-1, 1);
     pen.fillStyle = colour;
     pen.fillText(letter, 0, 0);
@@ -68,7 +71,8 @@ export function createRain(canvas) {
     pen.textAlign = 'center';
     pen.fillStyle = background;
     pen.fillRect(0, 0, width, height);
-    columns = Array.from({ length: Math.ceil(width / SIZE) }, () => ({
+    columns = Array.from({ length: Math.ceil(width / SIZE) }, (_, i) => ({
+      x: i * SIZE + SIZE / 2,
       row: Math.floor(Math.random() * (height / SIZE)),
       turn: Math.random(), // decides whether this column falls at the current density
       letter: null,
@@ -84,20 +88,20 @@ export function createRain(canvas) {
     step();
   }
 
-  // Animate, unless the person has asked their computer for less motion.
-  function animate() {
-    cancelAnimationFrame(frame);
-    if (running && !lessMotion.matches) frame = requestAnimationFrame(tick);
-  }
-
-  lessMotion.addEventListener('change', animate);
+  // The further the pointer is from the middle, the more the rain leans that way.
+  window.addEventListener('pointermove', (event) => {
+    wind = (event.clientX / window.innerWidth) * 2 - 1;
+  });
+  // Fall straight again when the pointer leaves the window.
+  document.documentElement.addEventListener('pointerleave', () => { wind = 0; });
   window.addEventListener('resize', () => { if (running) fill(); });
 
   return {
     start() {
       running = true;
       fill();
-      animate();
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(tick);
       // Repaint once the web font has arrived, so a still picture uses it too.
       document.fonts.load(FONT, 'アイウ').then(() => { if (running) fill(); }, () => {});
     },
@@ -107,7 +111,6 @@ export function createRain(canvas) {
     },
     set(changes) {
       Object.assign(settings, changes);
-      if (running && lessMotion.matches) fill(); // redraw the still picture
     },
   };
 }
